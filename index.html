@@ -108,13 +108,32 @@
 
             <!-- Pause Screen -->
             <div id="screen-pause" class="ui-overlay hidden">
-                <div class="panel">
+                <div class="panel" id="pause-main-view">
                     <h2>PAUSED</h2>
                     <p class="subtitle">Simulation suspended</p>
                     <div class="btn-group">
                         <button id="btn-resume" class="btn btn-primary">RESUME</button>
                         <button id="btn-restart-pause" class="btn btn-secondary">RESTART LEVEL</button>
+                        <button id="btn-settings-pause" class="btn btn-secondary">SETTINGS</button>
                         <button id="btn-menu-pause" class="btn btn-ghost">MAIN MENU</button>
+                    </div>
+                </div>
+
+                <div class="panel hidden" id="pause-settings-view">
+                    <div class="logo-badge">SYSTEM CONFIG</div>
+                    <h2>SETTINGS</h2>
+                    <div class="settings-list">
+                        <div class="setting-row">
+                            <span>Music Volume</span>
+                            <input id="pause-slider-music" type="range" min="0" max="1" step="0.05" value="0.35">
+                        </div>
+                        <div class="setting-row">
+                            <span>SFX Volume</span>
+                            <input id="pause-slider-sfx" type="range" min="0" max="1" step="0.05" value="0.75">
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button id="btn-pause-settings-back" class="btn btn-ghost">BACK</button>
                     </div>
                 </div>
             </div>

@@ -26,6 +26,8 @@ export class UIManager {
         this.menuMainView = document.getElementById('menu-main-view');
         this.menuLevelsView = document.getElementById('menu-levels-view');
         this.menuSettingsView = document.getElementById('menu-settings-view');
+        this.pauseMainView = document.getElementById('pause-main-view');
+        this.pauseSettingsView = document.getElementById('pause-settings-view');
         this.btnSettingAudio = document.getElementById('btn-setting-audio');
     }
 
@@ -64,6 +66,11 @@ export class UIManager {
         this.menuSettingsView.classList.toggle('hidden', view !== 'settings');
     }
 
+    showPauseSubView(view) {
+        this.pauseMainView.classList.toggle('hidden', view !== 'main');
+        this.pauseSettingsView.classList.toggle('hidden', view !== 'settings');
+    }
+
     setMuted(muted) {
         this.btnMute.textContent = muted ? '🔇' : '🔊';
         if (this.btnSettingAudio) {
@@ -93,8 +100,29 @@ export class UIManager {
         });
 
         this.btnSettingAudio.addEventListener('click', handlers.onToggleMute);
-        document.getElementById('slider-music').addEventListener('input', (e) => handlers.onMusicVolume(e.target.value));
-        document.getElementById('slider-sfx').addEventListener('input', (e) => handlers.onSfxVolume(e.target.value));
+        const musicSlider = document.getElementById('slider-music');
+        const pauseMusicSlider = document.getElementById('pause-slider-music');
+        const sfxSlider = document.getElementById('slider-sfx');
+        const pauseSfxSlider = document.getElementById('pause-slider-sfx');
+
+        const syncMusic = (val) => {
+            musicSlider.value = val;
+            pauseMusicSlider.value = val;
+            handlers.onMusicVolume(val);
+        };
+        const syncSfx = (val) => {
+            sfxSlider.value = val;
+            pauseSfxSlider.value = val;
+            handlers.onSfxVolume(val);
+        };
+
+        musicSlider.addEventListener('input', (e) => syncMusic(e.target.value));
+        pauseMusicSlider.addEventListener('input', (e) => syncMusic(e.target.value));
+        sfxSlider.addEventListener('input', (e) => syncSfx(e.target.value));
+        pauseSfxSlider.addEventListener('input', (e) => syncSfx(e.target.value));
+
+        document.getElementById('btn-settings-pause').addEventListener('click', () => this.showPauseSubView('settings'));
+        document.getElementById('btn-pause-settings-back').addEventListener('click', () => this.showPauseSubView('main'));
         document.getElementById('btn-pause').addEventListener('click', handlers.onPause);
         document.getElementById('btn-resume').addEventListener('click', handlers.onResume);
         document.getElementById('btn-restart-pause').addEventListener('click', handlers.onRestart);
