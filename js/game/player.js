@@ -180,6 +180,20 @@ export class Player {
         this.scaleX += (1 - this.scaleX) * Math.min(1, dt * 14);
         this.scaleY += (1 - this.scaleY) * Math.min(1, dt * 14);
 
+        // High-speed motion trail during bounces/falls
+        if (Math.abs(this.vy) > 560 && this.particles.length < 40) {
+            this.particles.push({
+                x: this.x + this.width / 2,
+                y: this.y + this.height / 2,
+                vx: 0,
+                vy: 0,
+                life: 0.12,
+                maxLife: 0.12,
+                radius: 6,
+                color: this.state === 'bounce' ? 'rgba(168, 85, 247, 0.45)' : 'rgba(56, 189, 248, 0.35)',
+            });
+        }
+
         // Update particles
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];

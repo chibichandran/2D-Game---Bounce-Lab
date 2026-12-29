@@ -9,6 +9,7 @@ export class LabEnvironment {
         this.height = height;
         this.time = 0;
         this.theme = 'training';
+        this._backdropCache = new Map();
 
         // Ambient floating particles
         this.particles = Array.from({ length: 42 }, () => this._createParticle());
@@ -79,46 +80,55 @@ export class LabEnvironment {
     }
 
     _renderBackdrop(ctx) {
-        const grad = ctx.createLinearGradient(0, 0, 0, this.height);
-        if (this.theme === 'reactor') {
-            grad.addColorStop(0, '#03040b');
-            grad.addColorStop(0.55, '#090a1a');
-            grad.addColorStop(1, '#140c29');
-        } else {
-            grad.addColorStop(0, '#050814');
-            grad.addColorStop(0.55, '#0b1224');
-            grad.addColorStop(1, '#111833');
-        }
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, this.width, this.height);
+        let cached = this._backdropCache.get(this.theme);
+        if (!cached) {
+            cached = document.createElement('canvas');
+            cached.width = this.width;
+            cached.height = this.height;
+            const bctx = cached.getContext('2d');
 
-        // Subtle ambient cyan/purple core glow
-        const cyanGlow = ctx.createRadialGradient(220, 220, 20, 220, 220, 320);
-        cyanGlow.addColorStop(0, 'rgba(56, 189, 248, 0.10)');
-        cyanGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = cyanGlow;
-        ctx.fillRect(0, 0, this.width, this.height);
+            const grad = bctx.createLinearGradient(0, 0, 0, this.height);
+            if (this.theme === 'reactor') {
+                grad.addColorStop(0, '#03040b');
+                grad.addColorStop(0.55, '#090a1a');
+                grad.addColorStop(1, '#140c29');
+            } else {
+                grad.addColorStop(0, '#050814');
+                grad.addColorStop(0.55, '#0b1224');
+                grad.addColorStop(1, '#111833');
+            }
+            bctx.fillStyle = grad;
+            bctx.fillRect(0, 0, this.width, this.height);
 
-        const purpleGlow = ctx.createRadialGradient(700, 180, 20, 700, 180, 340);
-        purpleGlow.addColorStop(0, 'rgba(168, 85, 247, 0.10)');
-        purpleGlow.addColorStop(1, 'rgba(168, 85, 247, 0)');
-        ctx.fillStyle = purpleGlow;
-        ctx.fillRect(0, 0, this.width, this.height);
+            const cyanGlow = bctx.createRadialGradient(220, 220, 20, 220, 220, 320);
+            cyanGlow.addColorStop(0, 'rgba(56, 189, 248, 0.10)');
+            cyanGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            bctx.fillStyle = cyanGlow;
+            bctx.fillRect(0, 0, this.width, this.height);
 
-        // Fine sci-fi blueprint grid
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.04)';
-        ctx.lineWidth = 1;
-        const step = 48;
-        ctx.beginPath();
-        for (let x = 0; x <= this.width; x += step) {
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x, this.height);
+            const purpleGlow = bctx.createRadialGradient(700, 180, 20, 700, 180, 340);
+            purpleGlow.addColorStop(0, 'rgba(168, 85, 247, 0.10)');
+            purpleGlow.addColorStop(1, 'rgba(168, 85, 247, 0)');
+            bctx.fillStyle = purpleGlow;
+            bctx.fillRect(0, 0, this.width, this.height);
+
+            bctx.strokeStyle = 'rgba(56, 189, 248, 0.04)';
+            bctx.lineWidth = 1;
+            const step = 48;
+            bctx.beginPath();
+            for (let x = 0; x <= this.width; x += step) {
+                bctx.moveTo(x, 0);
+                bctx.lineTo(x, this.height);
+            }
+            for (let y = 0; y <= this.height; y += step) {
+                bctx.moveTo(0, y);
+                bctx.lineTo(this.width, y);
+            }
+            bctx.stroke();
+
+            this._backdropCache.set(this.theme, cached);
         }
-        for (let y = 0; y <= this.height; y += step) {
-            ctx.moveTo(0, y);
-            ctx.lineTo(this.width, y);
-        }
-        ctx.stroke();
+        ctx.drawImage(cached, 0, 0);
     }
 
     _renderFarStructures(ctx, offset) {

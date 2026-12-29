@@ -17,7 +17,7 @@ class BounceLabGame {
     constructor() {
         this.canvas = document.getElementById('game-canvas');
         this.container = document.getElementById('canvas-container');
-        this.ctx = this.canvas.getContext('2d');
+        this.ctx = this.canvas.getContext('2d', { alpha: false });
 
         this.assets = new AssetManager();
         this.assets.initDefaults();
