@@ -1,0 +1,71 @@
+/**
+ * UIManager handles DOM overlays (Menu, Pause, Victory, Game Over)
+ * and live HUD updates.
+ */
+export class UIManager {
+    constructor() {
+        this.hud = document.getElementById('hud');
+        this.hudLevel = document.getElementById('hud-level');
+        this.hudScore = document.getElementById('hud-score');
+        this.hudTime = document.getElementById('hud-time');
+
+        this.screens = {
+            menu: document.getElementById('screen-menu'),
+            pause: document.getElementById('screen-pause'),
+            victory: document.getElementById('screen-victory'),
+            gameover: document.getElementById('screen-gameover'),
+        };
+
+        this.victoryOrbs = document.getElementById('victory-orbs');
+        this.victoryTime = document.getElementById('victory-time');
+        this.btnMute = document.getElementById('btn-mute');
+    }
+
+    showScreen(name) {
+        Object.entries(this.screens).forEach(([key, el]) => {
+            el.classList.toggle('hidden', key !== name);
+        });
+    }
+
+    hideAllScreens() {
+        Object.values(this.screens).forEach((el) => el.classList.add('hidden'));
+    }
+
+    setHudVisible(visible) {
+        this.hud.classList.toggle('hidden', !visible);
+    }
+
+    updateHud({ level, collected, total, elapsed }) {
+        this.hudLevel.textContent = String(level);
+        this.hudScore.textContent = `${collected} / ${total}`;
+        this.hudTime.textContent = this.formatTime(elapsed);
+    }
+
+    setVictoryStats({ collected, total, elapsed }) {
+        this.victoryOrbs.textContent = `${collected} / ${total}`;
+        this.victoryTime.textContent = this.formatTime(elapsed);
+    }
+
+    setMuted(muted) {
+        this.btnMute.textContent = muted ? '🔇' : '🔊';
+    }
+
+    formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    bindActions(handlers) {
+        document.getElementById('btn-play').addEventListener('click', handlers.onPlay);
+        document.getElementById('btn-pause').addEventListener('click', handlers.onPause);
+        document.getElementById('btn-resume').addEventListener('click', handlers.onResume);
+        document.getElementById('btn-restart-pause').addEventListener('click', handlers.onRestart);
+        document.getElementById('btn-menu-pause').addEventListener('click', handlers.onMenu);
+        document.getElementById('btn-next-level').addEventListener('click', handlers.onNextLevel);
+        document.getElementById('btn-menu-victory').addEventListener('click', handlers.onMenu);
+        document.getElementById('btn-retry').addEventListener('click', handlers.onRestart);
+        document.getElementById('btn-menu-gameover').addEventListener('click', handlers.onMenu);
+        this.btnMute.addEventListener('click', handlers.onToggleMute);
+    }
+}
