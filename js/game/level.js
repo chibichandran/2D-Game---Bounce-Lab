@@ -79,6 +79,43 @@ export const LEVELS = [
         ],
         hints: [],
     },
+    {
+        id: 3,
+        name: 'Chamber 03 — Quantum Gauntlet',
+        theme: 'reactor',
+        spawn: { x: 45, y: 440 },
+        goal: { x: 880, y: 90, width: 44, height: 60 },
+        platforms: [
+            { x: 0, y: 500, width: 960, height: 40, type: 'solid' },
+            { x: 0, y: 0, width: 20, height: 540, type: 'solid' },
+            { x: 940, y: 0, width: 20, height: 540, type: 'solid' },
+            { x: 110, y: 430, width: 90, height: 22, type: 'spring', bounceForce: 760 },
+            { x: 225, y: 310, width: 60, height: 14, type: 'narrow' },
+            { x: 350, y: 350, width: 100, height: 22, type: 'launcher', dir: 1, bounceForce: 640, launchVx: 440 },
+            { x: 520, y: 240, width: 95, height: 20, type: 'moving', axis: 'y', range: 45, speed: 1.8 },
+            { x: 640, y: 410, width: 95, height: 22, type: 'hyper', bounceForce: 1120 },
+            { x: 740, y: 170, width: 90, height: 18, type: 'disappearing', cycle: 3.2, offset: 0 },
+            { x: 855, y: 150, width: 85, height: 20, type: 'energy' },
+        ],
+        hazards: [
+            { x: 210, y: 486, width: 260, height: 14 },
+            { x: 520, y: 486, width: 320, height: 14 },
+            { x: 310, y: 220, width: 14, height: 65, type: 'moving_laser', axis: 'y', range: 40, speed: 2.4 },
+            { x: 665, y: 255, width: 44, height: 68, type: 'electric_field', cycle: 3.0, offset: 0.5 },
+            { cx: 830, cy: 115, radius: 30, speed: 2.6, type: 'spinner' },
+        ],
+        orbs: [
+            { x: 155, y: 320, radius: 10, collected: false },
+            { x: 255, y: 270, radius: 10, collected: false },
+            { x: 445, y: 230, radius: 10, collected: false },
+            { x: 567, y: 165, radius: 10, collected: false },
+            { x: 785, y: 130, radius: 10, collected: false },
+        ],
+        checkpoints: [
+            { x: 555, y: 204, width: 24, height: 36, activated: false },
+        ],
+        hints: [],
+    },
 ];
 
 export class Level {
