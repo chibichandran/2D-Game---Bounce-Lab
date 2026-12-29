@@ -12,6 +12,7 @@ export class MenuScene {
 
     enter() {
         this.game.ui.setHudVisible(false);
+        this.game.ui.showMenuSubView('main');
         this.game.ui.showScreen('menu');
     }
 
@@ -130,6 +131,7 @@ export class PauseScene {
     }
 
     enter() {
+        this.game.ui.showPauseSubView('main');
         this.game.ui.showScreen('pause');
     }
 

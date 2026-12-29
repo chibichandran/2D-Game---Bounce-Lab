@@ -37,6 +37,12 @@ class BounceLabGame {
         this._bindGlobalKeys();
         this._setupResponsiveScaling();
 
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('button')) {
+                this.audio.playButton();
+            }
+        });
+
         this.lastTime = 0;
         this.scenes.switchTo('menu');
         requestAnimationFrame((ts) => this._loop(ts));
