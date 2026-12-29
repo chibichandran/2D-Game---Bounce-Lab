@@ -12,10 +12,11 @@ export const LEVELS = [
             { x: 0, y: 500, width: 960, height: 40, type: 'solid' },
             { x: 0, y: 0, width: 20, height: 540, type: 'solid' },
             { x: 940, y: 0, width: 20, height: 540, type: 'solid' },
-            // Stepping platforms & bounce surfaces
-            { x: 170, y: 420, width: 130, height: 22, type: 'solid' },
-            { x: 350, y: 360, width: 110, height: 22, type: 'spring', bounceForce: 740 },
-            { x: 520, y: 260, width: 120, height: 22, type: 'launcher', dir: 1, bounceForce: 660, launchVx: 520 },
+            // Stepping platforms, interactive platforms & bounce surfaces
+            { x: 140, y: 420, width: 120, height: 22, type: 'floating' },
+            { x: 310, y: 360, width: 110, height: 22, type: 'spring', bounceForce: 740 },
+            { x: 470, y: 240, width: 70, height: 14, type: 'narrow' },
+            { x: 580, y: 260, width: 120, height: 22, type: 'launcher', dir: 1, bounceForce: 660, launchVx: 520 },
             { x: 760, y: 180, width: 180, height: 22, type: 'solid' },
         ],
         hazards: [
@@ -36,11 +37,12 @@ export const LEVELS = [
             { x: 0, y: 500, width: 960, height: 40, type: 'solid' },
             { x: 0, y: 0, width: 20, height: 540, type: 'solid' },
             { x: 940, y: 0, width: 20, height: 540, type: 'solid' },
-            { x: 140, y: 430, width: 110, height: 22, type: 'trampoline', bounceForce: 960 },
-            { x: 310, y: 260, width: 130, height: 22, type: 'solid' },
-            { x: 500, y: 390, width: 110, height: 22, type: 'hyper', bounceForce: 1120 },
-            { x: 670, y: 180, width: 120, height: 22, type: 'launcher', dir: 1, bounceForce: 620, launchVx: 480 },
-            { x: 830, y: 150, width: 110, height: 22, type: 'solid' },
+            { x: 130, y: 430, width: 110, height: 22, type: 'trampoline', bounceForce: 960 },
+            { x: 280, y: 270, width: 120, height: 20, type: 'moving', axis: 'x', range: 70, speed: 1.6 },
+            { x: 480, y: 390, width: 110, height: 22, type: 'hyper', bounceForce: 1120 },
+            { x: 610, y: 210, width: 95, height: 18, type: 'disappearing', cycle: 3.6, offset: 0 },
+            { x: 730, y: 180, width: 110, height: 20, type: 'energy' },
+            { x: 850, y: 150, width: 90, height: 22, type: 'solid' },
         ],
         hazards: [
             { x: 280, y: 486, width: 180, height: 14 },
@@ -62,7 +64,16 @@ export class Level {
         this.name = template.name;
         this.spawn = { ...template.spawn };
         this.goal = { ...template.goal };
-        this.platforms = template.platforms.map((p) => ({ ...p, compress: 0 }));
+        this.platforms = template.platforms.map((p) => ({
+            ...p,
+            baseX: p.x,
+            baseY: p.y,
+            dx: 0,
+            dy: 0,
+            active: true,
+            opacity: 1,
+            compress: 0,
+        }));
         this.hazards = template.hazards.map((h) => ({ ...h }));
         this.orbs = template.orbs.map((o) => ({ ...o, collected: false }));
         this.bounceParticles = [];
@@ -102,9 +113,168 @@ export class Level {
     update(dt) {
         this.pulseTime += dt;
         for (const p of this.platforms) {
+            const prevX = p.x;
+            const prevY = p.y;
+
             if (p.compress > 0) {
                 p.compress = Math.max(0, p.compress - dt * 5.5);
             }
+
+            if (p.type === 'floating') {
+                p.y = p.baseY + Math.sin(this.pulseTime * 2.2 + p.baseX * 0.02) * 5;
+            } else if (p.type === 'moving') {
+                const offset = Math.sin(this.pulseTime * (p.speed || 1.5)) * (p.range || 60);
+                if (p.axis === 'y') {
+                    p.y = p.baseY + offset;
+                } else if (p.type === 'floating') {
+                // Anti-gravity floating platform
+                ctx.save();
+                ctx.fillStyle = '#162032';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(p.x, p.y, p.width, 3);
+                // Under-thruster glow
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+                ctx.fillRect(p.x + 14, p.y + p.height, 18, 4);
+                ctx.fillRect(p.x + p.width - 32, p.y + p.height, 18, 4);
+                ctx.restore();
+            } else if (p.type === 'moving') {
+                // Motorized moving platform
+                ctx.save();
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#a855f7';
+                ctx.fillRect(p.x, p.y, p.width, 3);
+                ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                // Core indicator LED
+                ctx.fillStyle = '#e879f9';
+                ctx.beginPath();
+                ctx.arc(p.x + p.width / 2, p.y + p.height / 2 + 1, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            } else if (p.type === 'disappearing') {
+                // Holographic phase-shifting platform
+                ctx.save();
+                ctx.globalAlpha = p.opacity;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                ctx.restore();
+            } else if (p.type === 'narrow') {
+                // Precision narrow metallic beam
+                ctx.save();
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(p.x, p.y, p.width, 2);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                ctx.restore();
+            } else if (p.type === 'energy') {
+                // Translucent energy force-field platform
+                ctx.save();
+                const pulse = 0.7 + 0.3 * Math.sin(this.pulseTime * 5);
+                ctx.shadowColor = '#a855f7';
+                ctx.shadowBlur = 14 * pulse;
+                ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#e879f9';
+                ctx.fillRect(p.x, p.y, p.width, 3);
+                ctx.fillRect(p.x, p.y + p.height - 2, p.width, 2);
+                ctx.restore();
+            } else {
+                    p.x = p.baseX + offset;
+                }
+            } else if (p.type === 'disappearing') {
+                const cycle = p.cycle || 3.6;
+                const t = (this.pulseTime + (p.offset || 0)) % cycle;
+                if (t < cycle * 0.55) {
+                    p.active = true;
+                    p.opacity = 1;
+                } else if (t < cycle * 0.72) {
+                    // Warning blink before disappearing
+                    p.active = true;
+                    p.opacity = Math.sin(this.pulseTime * 28) > 0 ? 0.9 : 0.3;
+                } else if (p.type === 'floating') {
+                // Anti-gravity floating platform
+                ctx.save();
+                ctx.fillStyle = '#162032';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(p.x, p.y, p.width, 3);
+                // Under-thruster glow
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+                ctx.fillRect(p.x + 14, p.y + p.height, 18, 4);
+                ctx.fillRect(p.x + p.width - 32, p.y + p.height, 18, 4);
+                ctx.restore();
+            } else if (p.type === 'moving') {
+                // Motorized moving platform
+                ctx.save();
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#a855f7';
+                ctx.fillRect(p.x, p.y, p.width, 3);
+                ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                // Core indicator LED
+                ctx.fillStyle = '#e879f9';
+                ctx.beginPath();
+                ctx.arc(p.x + p.width / 2, p.y + p.height / 2 + 1, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            } else if (p.type === 'disappearing') {
+                // Holographic phase-shifting platform
+                ctx.save();
+                ctx.globalAlpha = p.opacity;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                ctx.restore();
+            } else if (p.type === 'narrow') {
+                // Precision narrow metallic beam
+                ctx.save();
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(p.x, p.y, p.width, 2);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                ctx.restore();
+            } else if (p.type === 'energy') {
+                // Translucent energy force-field platform
+                ctx.save();
+                const pulse = 0.7 + 0.3 * Math.sin(this.pulseTime * 5);
+                ctx.shadowColor = '#a855f7';
+                ctx.shadowBlur = 14 * pulse;
+                ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#e879f9';
+                ctx.fillRect(p.x, p.y, p.width, 3);
+                ctx.fillRect(p.x, p.y + p.height - 2, p.width, 2);
+                ctx.restore();
+            } else {
+                    p.active = false;
+                    p.opacity = 0.14;
+                }
+            }
+
+            p.dx = p.x - prevX;
+            p.dy = p.y - prevY;
         }
         for (let i = this.bounceParticles.length - 1; i >= 0; i--) {
             const bp = this.bounceParticles[i];
@@ -206,6 +376,70 @@ export class Level {
                 ctx.strokeStyle = '#22d3ee';
                 ctx.lineWidth = 2;
                 ctx.strokeRect(p.x + 2, py + 2, p.width - 4, ph - 4);
+                ctx.restore();
+            } else if (p.type === 'floating') {
+                // Anti-gravity floating platform
+                ctx.save();
+                ctx.fillStyle = '#162032';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(p.x, p.y, p.width, 3);
+                // Under-thruster glow
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+                ctx.fillRect(p.x + 14, p.y + p.height, 18, 4);
+                ctx.fillRect(p.x + p.width - 32, p.y + p.height, 18, 4);
+                ctx.restore();
+            } else if (p.type === 'moving') {
+                // Motorized moving platform
+                ctx.save();
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#a855f7';
+                ctx.fillRect(p.x, p.y, p.width, 3);
+                ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                // Core indicator LED
+                ctx.fillStyle = '#e879f9';
+                ctx.beginPath();
+                ctx.arc(p.x + p.width / 2, p.y + p.height / 2 + 1, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            } else if (p.type === 'disappearing') {
+                // Holographic phase-shifting platform
+                ctx.save();
+                ctx.globalAlpha = p.opacity;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                ctx.restore();
+            } else if (p.type === 'narrow') {
+                // Precision narrow metallic beam
+                ctx.save();
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(p.x, p.y, p.width, 2);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                ctx.restore();
+            } else if (p.type === 'energy') {
+                // Translucent energy force-field platform
+                ctx.save();
+                const pulse = 0.7 + 0.3 * Math.sin(this.pulseTime * 5);
+                ctx.shadowColor = '#a855f7';
+                ctx.shadowBlur = 14 * pulse;
+                ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#e879f9';
+                ctx.fillRect(p.x, p.y, p.width, 3);
+                ctx.fillRect(p.x, p.y + p.height - 2, p.width, 2);
                 ctx.restore();
             } else {
                 // Brushed dark-metal lab plating

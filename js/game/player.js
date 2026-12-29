@@ -27,6 +27,7 @@ export class Player {
         this.landTimer = 0;
         this.bounceTimer = 0;
         this.bounceCooldown = 0;
+        this.standingPlatform = null;
         this.scaleX = 1;
         this.scaleY = 1;
         this.particles = [];
@@ -132,10 +133,17 @@ export class Player {
         // Gravity
         this.vy = Math.min(PHYSICS.MAX_FALL_SPEED, this.vy + PHYSICS.GRAVITY * dt);
 
+        // Carry player with moving/floating platform if standing on one
+        if (this.grounded && this.standingPlatform) {
+            this.x += this.standingPlatform.dx || 0;
+            this.y += this.standingPlatform.dy || 0;
+        }
+
         // Sub-stepped movement & collision resolution
         const wasGrounded = this.grounded;
         const result = moveAndCollide(this, level.platforms, dt);
         this.grounded = result.grounded;
+        this.standingPlatform = result.standingPlatform;
 
         if (result.bounced) {
             this.scaleX = 0.7;

@@ -44,6 +44,7 @@ export function circleIntersectsAABB(circle, box) {
  */
 export function resolveHorizontal(entity, platforms) {
     for (const p of platforms) {
+        if (p.active === false) continue;
         if (aabbIntersects(entity, p)) {
             if (entity.vx > 0) {
                 entity.x = p.x - entity.width;
@@ -63,8 +64,10 @@ export function resolveVertical(entity, platforms, prevBottom) {
     let grounded = false;
     let bounced = false;
     let bounceSurface = null;
+    let standingPlatform = null;
 
     for (const p of platforms) {
+        if (p.active === false) continue;
         if (aabbIntersects(entity, p)) {
             if (entity.vy > 0 && prevBottom <= p.y + 6) {
                 entity.y = p.y - entity.height;
@@ -83,6 +86,7 @@ export function resolveVertical(entity, platforms, prevBottom) {
                 } else {
                     entity.vy = 0;
                     grounded = true;
+                    standingPlatform = p;
                 }
             } else if (entity.vy < 0) {
                 // Underside collision
@@ -92,7 +96,7 @@ export function resolveVertical(entity, platforms, prevBottom) {
         }
     }
 
-    return { grounded, bounced, bounceSurface };
+    return { grounded, bounced, bounceSurface, standingPlatform };
 }
 
 /**
@@ -111,6 +115,7 @@ export function moveAndCollide(entity, platforms, dt) {
     let grounded = false;
     let bounced = false;
     let bounceSurface = null;
+    let standingPlatform = null;
 
     for (let i = 0; i < steps; i++) {
         // Horizontal step
@@ -128,7 +133,10 @@ export function moveAndCollide(entity, platforms, dt) {
         const prevBottom = entity.y + entity.height;
         entity.y += stepDy;
         const res = resolveVertical(entity, platforms, prevBottom);
-        if (res.grounded) grounded = true;
+        if (res.grounded) {
+            grounded = true;
+            standingPlatform = res.standingPlatform;
+        }
         if (res.bounced) {
             bounced = true;
             bounceSurface = res.bounceSurface;
@@ -145,7 +153,7 @@ export function moveAndCollide(entity, platforms, dt) {
         }
     }
 
-    return { grounded, bounced, bounceSurface };
+    return { grounded, bounced, bounceSurface, standingPlatform };
 }
 
 /**
