@@ -48,6 +48,13 @@ class BounceLabGame {
                 this.audio.unlock();
                 this.scenes.switchTo('gameplay', { levelIndex: 0 });
             },
+            onSelectLevel: (levelIndex) => {
+                this.audio.unlock();
+                this.scenes.switchTo('gameplay', { levelIndex });
+            },
+            onExit: () => {
+                window.close();
+            },
             onPause: () => {
                 if (this.scenes.currentName === 'gameplay') {
                     this.scenes.switchTo('pause');

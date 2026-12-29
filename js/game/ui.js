@@ -21,6 +21,11 @@ export class UIManager {
         this.victoryPoints = document.getElementById('victory-points');
         this.victoryTime = document.getElementById('victory-time');
         this.btnMute = document.getElementById('btn-mute');
+
+        this.menuMainView = document.getElementById('menu-main-view');
+        this.menuLevelsView = document.getElementById('menu-levels-view');
+        this.menuSettingsView = document.getElementById('menu-settings-view');
+        this.btnSettingAudio = document.getElementById('btn-setting-audio');
     }
 
     showScreen(name) {
@@ -50,8 +55,17 @@ export class UIManager {
         this.victoryTime.textContent = this.formatTime(elapsed);
     }
 
+    showMenuSubView(view) {
+        this.menuMainView.classList.toggle('hidden', view !== 'main');
+        this.menuLevelsView.classList.toggle('hidden', view !== 'levels');
+        this.menuSettingsView.classList.toggle('hidden', view !== 'settings');
+    }
+
     setMuted(muted) {
         this.btnMute.textContent = muted ? '🔇' : '🔊';
+        if (this.btnSettingAudio) {
+            this.btnSettingAudio.textContent = muted ? 'OFF' : 'ON';
+        }
     }
 
     formatTime(seconds) {
@@ -62,6 +76,20 @@ export class UIManager {
 
     bindActions(handlers) {
         document.getElementById('btn-play').addEventListener('click', handlers.onPlay);
+        document.getElementById('btn-levels').addEventListener('click', () => this.showMenuSubView('levels'));
+        document.getElementById('btn-levels-back').addEventListener('click', () => this.showMenuSubView('main'));
+        document.getElementById('btn-settings').addEventListener('click', () => this.showMenuSubView('settings'));
+        document.getElementById('btn-settings-back').addEventListener('click', () => this.showMenuSubView('main'));
+        document.getElementById('btn-exit').addEventListener('click', handlers.onExit);
+
+        document.querySelectorAll('.level-card').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.dataset.level || 0);
+                handlers.onSelectLevel(idx);
+            });
+        });
+
+        this.btnSettingAudio.addEventListener('click', handlers.onToggleMute);
         document.getElementById('btn-pause').addEventListener('click', handlers.onPause);
         document.getElementById('btn-resume').addEventListener('click', handlers.onResume);
         document.getElementById('btn-restart-pause').addEventListener('click', handlers.onRestart);
