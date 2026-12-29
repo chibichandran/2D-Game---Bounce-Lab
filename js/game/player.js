@@ -159,6 +159,10 @@ export class Player {
             this.scaleX = 0.7;
             this.scaleY = 1.34;
             this.bounceTimer = 0.28;
+            if (result.bounceSurface && result.bounceSurface.type === 'launcher') {
+                this.facing = result.bounceSurface.dir || 1;
+            }
+            level.triggerBounce(result.bounceSurface, this.x + this.width / 2);
             this._spawnParticles(12, '#a855f7', 80);
             this.audio.playBounce();
         } else if (!wasGrounded && this.grounded) {

@@ -12,11 +12,11 @@ export const LEVELS = [
             { x: 0, y: 500, width: 960, height: 40, type: 'solid' },
             { x: 0, y: 0, width: 20, height: 540, type: 'solid' },
             { x: 940, y: 0, width: 20, height: 540, type: 'solid' },
-            // Stepping platforms
-            { x: 180, y: 410, width: 150, height: 22, type: 'solid' },
-            { x: 390, y: 340, width: 120, height: 22, type: 'bounce', bounceForce: 780 },
-            { x: 580, y: 220, width: 160, height: 22, type: 'solid' },
-            { x: 780, y: 180, width: 160, height: 22, type: 'solid' },
+            // Stepping platforms & bounce surfaces
+            { x: 170, y: 420, width: 130, height: 22, type: 'solid' },
+            { x: 350, y: 360, width: 110, height: 22, type: 'spring', bounceForce: 740 },
+            { x: 520, y: 260, width: 120, height: 22, type: 'launcher', dir: 1, bounceForce: 660, launchVx: 520 },
+            { x: 760, y: 180, width: 180, height: 22, type: 'solid' },
         ],
         hazards: [
             { x: 390, y: 486, width: 140, height: 14 },
@@ -36,10 +36,10 @@ export const LEVELS = [
             { x: 0, y: 500, width: 960, height: 40, type: 'solid' },
             { x: 0, y: 0, width: 20, height: 540, type: 'solid' },
             { x: 940, y: 0, width: 20, height: 540, type: 'solid' },
-            { x: 150, y: 430, width: 100, height: 22, type: 'bounce', bounceForce: 760 },
-            { x: 310, y: 290, width: 140, height: 22, type: 'solid' },
-            { x: 510, y: 360, width: 110, height: 22, type: 'bounce', bounceForce: 840 },
-            { x: 690, y: 180, width: 120, height: 22, type: 'solid' },
+            { x: 140, y: 430, width: 110, height: 22, type: 'trampoline', bounceForce: 960 },
+            { x: 310, y: 260, width: 130, height: 22, type: 'solid' },
+            { x: 500, y: 390, width: 110, height: 22, type: 'hyper', bounceForce: 1120 },
+            { x: 670, y: 180, width: 120, height: 22, type: 'launcher', dir: 1, bounceForce: 620, launchVx: 480 },
             { x: 830, y: 150, width: 110, height: 22, type: 'solid' },
         ],
         hazards: [
@@ -62,9 +62,10 @@ export class Level {
         this.name = template.name;
         this.spawn = { ...template.spawn };
         this.goal = { ...template.goal };
-        this.platforms = template.platforms.map((p) => ({ ...p }));
+        this.platforms = template.platforms.map((p) => ({ ...p, compress: 0 }));
         this.hazards = template.hazards.map((h) => ({ ...h }));
         this.orbs = template.orbs.map((o) => ({ ...o, collected: false }));
+        this.bounceParticles = [];
         this.pulseTime = 0;
     }
 
@@ -76,35 +77,135 @@ export class Level {
         return this.orbs.filter((o) => o.collected).length;
     }
 
+    triggerBounce(surface, impactX) {
+        if (!surface) return;
+        surface.compress = 1;
+        const color =
+            surface.type === 'trampoline' ? '#c084fc' :
+            surface.type === 'hyper' ? '#e0f2fe' :
+            surface.type === 'launcher' ? '#fbbf24' : '#38bdf8';
+
+        for (let i = 0; i < 14; i++) {
+            this.bounceParticles.push({
+                x: impactX + (Math.random() - 0.5) * 24,
+                y: surface.y,
+                vx: (Math.random() - 0.5) * 200,
+                vy: -60 - Math.random() * 180,
+                life: 0.3 + Math.random() * 0.25,
+                maxLife: 0.55,
+                radius: 2 + Math.random() * 3,
+                color,
+            });
+        }
+    }
+
     update(dt) {
         this.pulseTime += dt;
+        for (const p of this.platforms) {
+            if (p.compress > 0) {
+                p.compress = Math.max(0, p.compress - dt * 5.5);
+            }
+        }
+        for (let i = this.bounceParticles.length - 1; i >= 0; i--) {
+            const bp = this.bounceParticles[i];
+            bp.x += bp.vx * dt;
+            bp.y += bp.vy * dt;
+            bp.vy += 420 * dt;
+            bp.life -= dt;
+            if (bp.life <= 0) this.bounceParticles.splice(i, 1);
+        }
     }
 
     render(ctx) {
-        // Platforms
+        // Platforms & Bounce Surfaces
         for (const p of this.platforms) {
-            if (p.type === 'bounce') {
-                // High-tech kinetic repulsion pad
+            const compOffset = (p.compress || 0) * 6;
+            const py = p.y + compOffset;
+            const ph = Math.max(8, p.height - compOffset);
+
+            if (p.type === 'spring' || p.type === 'bounce') {
+                // Standard Spring Pad (Cyan)
                 ctx.save();
                 ctx.fillStyle = '#0c4a6e';
-                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillRect(p.x, py, p.width, ph);
 
                 const glow = 0.7 + 0.3 * Math.sin(this.pulseTime * 6);
                 ctx.shadowColor = '#38bdf8';
                 ctx.shadowBlur = 14 * glow;
                 ctx.fillStyle = '#38bdf8';
-                ctx.fillRect(p.x, p.y, p.width, 5);
+                ctx.fillRect(p.x, py, p.width, 5);
 
-                // Animated upward energy chevrons
                 ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
                 ctx.lineWidth = 2;
                 const midX = p.x + p.width / 2;
                 const offset = (this.pulseTime * 18) % 8;
                 ctx.beginPath();
-                ctx.moveTo(midX - 10, p.y + 15 - offset * 0.4);
-                ctx.lineTo(midX, p.y + 9 - offset * 0.4);
-                ctx.lineTo(midX + 10, p.y + 15 - offset * 0.4);
+                ctx.moveTo(midX - 10, py + 14 - offset * 0.4);
+                ctx.lineTo(midX, py + 8 - offset * 0.4);
+                ctx.lineTo(midX + 10, py + 14 - offset * 0.4);
                 ctx.stroke();
+                ctx.restore();
+            } else if (p.type === 'trampoline') {
+                // Powerful Trampoline (Purple/Magenta)
+                ctx.save();
+                ctx.fillStyle = '#3b0764';
+                ctx.fillRect(p.x, py, p.width, ph);
+
+                const glow = 0.75 + 0.25 * Math.sin(this.pulseTime * 7);
+                ctx.shadowColor = '#c084fc';
+                ctx.shadowBlur = 18 * glow;
+                ctx.fillStyle = '#c084fc';
+                ctx.fillRect(p.x, py, p.width, 6);
+
+                ctx.strokeStyle = '#f3e8ff';
+                ctx.lineWidth = 2;
+                const midX = p.x + p.width / 2;
+                ctx.beginPath();
+                ctx.moveTo(midX - 14, py + 15);
+                ctx.lineTo(midX, py + 8);
+                ctx.lineTo(midX + 14, py + 15);
+                ctx.stroke();
+                ctx.restore();
+            } else if (p.type === 'launcher') {
+                // Directional Launcher (Amber/Gold)
+                const dir = p.dir || 1;
+                ctx.save();
+                ctx.fillStyle = '#451a03';
+                ctx.fillRect(p.x, py, p.width, ph);
+
+                ctx.shadowColor = '#fbbf24';
+                ctx.shadowBlur = 16;
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(p.x, py, p.width, 5);
+
+                // Animated directional chevrons
+                ctx.strokeStyle = '#fef3c7';
+                ctx.lineWidth = 2;
+                const shift = ((this.pulseTime * 40) % 24) * dir;
+                for (let i = -1; i <= 1; i++) {
+                    const cx = p.x + p.width / 2 + i * 22 + shift * 0.3;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 5 * dir, py + 9);
+                    ctx.lineTo(cx + 5 * dir, py + 13);
+                    ctx.lineTo(cx - 5 * dir, py + 17);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            } else if (p.type === 'hyper') {
+                // High-Energy Bounce Platform (Electric Cyan/White)
+                ctx.save();
+                ctx.fillStyle = '#083344';
+                ctx.fillRect(p.x, py, p.width, ph);
+
+                const pulse = 0.8 + 0.2 * Math.sin(this.pulseTime * 14);
+                ctx.shadowColor = '#22d3ee';
+                ctx.shadowBlur = 24 * pulse;
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(p.x, py, p.width, 6);
+
+                ctx.strokeStyle = '#22d3ee';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(p.x + 2, py + 2, p.width - 4, ph - 4);
                 ctx.restore();
             } else {
                 // Brushed dark-metal lab plating
@@ -114,7 +215,6 @@ export class Level {
                 ctx.fillStyle = grad;
                 ctx.fillRect(p.x, p.y, p.width, p.height);
 
-                // Top metallic highlight & subtle cyan trim
                 ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
                 ctx.fillRect(p.x, p.y, p.width, 2);
 
@@ -122,6 +222,19 @@ export class Level {
                 ctx.lineWidth = 1;
                 ctx.strokeRect(p.x, p.y, p.width, p.height);
             }
+        }
+
+        // Bounce Impact Particles
+        for (const bp of this.bounceParticles) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, bp.life / bp.maxLife);
+            ctx.fillStyle = bp.color;
+            ctx.shadowColor = bp.color;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(bp.x, bp.y, bp.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
         }
 
         // Hazards (Plasma Laser Barriers)

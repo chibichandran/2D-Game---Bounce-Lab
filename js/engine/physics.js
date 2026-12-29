@@ -44,21 +44,32 @@ export function resolveHorizontal(entity, platforms) {
     }
 }
 
+const BOUNCE_TYPES = new Set(['bounce', 'spring', 'trampoline', 'launcher', 'hyper']);
+
 /**
  * Resolve vertical movement against solid and bounce platforms.
- * Returns { grounded: boolean, bounced: boolean }.
+ * Returns { grounded: boolean, bounced: boolean, bounceSurface: object|null }.
  */
 export function resolveVertical(entity, platforms) {
     let grounded = false;
     let bounced = false;
+    let bounceSurface = null;
 
     for (const p of platforms) {
         if (aabbIntersects(entity, p)) {
             if (entity.vy > 0) {
                 entity.y = p.y - entity.height;
-                if (p.type === 'bounce') {
-                    entity.vy = -(p.bounceForce || 780);
+                if (BOUNCE_TYPES.has(p.type)) {
+                    const defaultForce =
+                        p.type === 'trampoline' ? 960 :
+                        p.type === 'hyper' ? 1120 :
+                        p.type === 'launcher' ? 680 : 740;
+                    entity.vy = -(p.bounceForce || defaultForce);
+                    if (p.type === 'launcher') {
+                        entity.vx = (p.dir || 1) * (p.launchVx || 560);
+                    }
                     bounced = true;
+                    bounceSurface = p;
                 } else {
                     entity.vy = 0;
                     grounded = true;
@@ -70,5 +81,5 @@ export function resolveVertical(entity, platforms) {
         }
     }
 
-    return { grounded, bounced };
+    return { grounded, bounced, bounceSurface };
 }
