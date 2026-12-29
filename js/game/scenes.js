@@ -32,6 +32,7 @@ export class GameplayScene {
         this.elapsed = 0;
         this.score = 0;
         this.levelIndex = 0;
+        this.activeSpawn = null;
     }
 
     enter(params = {}) {
@@ -40,8 +41,9 @@ export class GameplayScene {
         }
         if (!params.resume) {
             this.level = new Level(this.levelIndex);
+            this.activeSpawn = { ...this.level.spawn };
             if (this.player) this.player.destroy();
-            this.player = new Player(this.level.spawn.x, this.level.spawn.y, this.game.audio);
+            this.player = new Player(this.activeSpawn.x, this.activeSpawn.y, this.game.audio);
             this.elapsed = 0;
             this.score = 0;
         }
@@ -66,11 +68,28 @@ export class GameplayScene {
             }
         }
 
-        // Hazard collision (forgiving inner hitbox)
+        // Checkpoint activation
+        for (const cp of this.level.checkpoints) {
+            if (!cp.activated && aabbIntersects(this.player, cp)) {
+                cp.activated = true;
+                this.activeSpawn = { x: cp.x, y: cp.y - 6 };
+                this.game.audio.playOrb();
+            }
+        }
+
+        // Hazard collision (respawn at checkpoint if activated, else game over)
         if (checkHazards(this.player, this.level.hazards)) {
             this.game.audio.playHazard();
-            this.game.scenes.switchTo('gameover', { levelIndex: this.levelIndex });
-            return;
+            const hasCheckpoint = this.level.checkpoints.some((c) => c.activated);
+            if (hasCheckpoint) {
+                this.player.x = this.activeSpawn.x;
+                this.player.y = this.activeSpawn.y;
+                this.player.vx = 0;
+                this.player.vy = 0;
+            } else {
+                this.game.scenes.switchTo('gameover', { levelIndex: this.levelIndex });
+                return;
+            }
         }
 
         // Goal collision

@@ -29,6 +29,15 @@ export const LEVELS = [
             { x: 530, y: 200, radius: 10, collected: false },
             { x: 805, y: 110, radius: 10, collected: false },
         ],
+        checkpoints: [
+            { x: 515, y: 204, width: 24, height: 36, activated: false },
+        ],
+        hints: [
+            { x: 110, y: 375, text: 'A / D to Move • SPACE to Jump' },
+            { x: 385, y: 325, text: 'SPRING PAD: Standard Boost' },
+            { x: 685, y: 305, text: 'TRAMPOLINE: High Launch' },
+            { x: 865, y: 72, text: 'EXIT PORTAL' },
+        ],
     },
     {
         id: 2,
@@ -78,6 +87,8 @@ export class Level {
         }));
         this.hazards = template.hazards.map((h) => ({ ...h }));
         this.orbs = template.orbs.map((o) => ({ ...o, collected: false }));
+        this.checkpoints = (template.checkpoints || []).map((c) => ({ ...c, activated: false }));
+        this.hints = template.hints || [];
         this.bounceParticles = [];
         this.floatingTexts = [];
         this.pulseTime = 0;
@@ -567,6 +578,31 @@ export class Level {
             ctx.fillStyle = '#38bdf8';
             ctx.textAlign = 'center';
             ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
+
+        // Checkpoints
+        for (const cp of this.checkpoints) {
+            ctx.save();
+            const color = cp.activated ? '#34d399' : '#38bdf8';
+            ctx.shadowColor = color;
+            ctx.shadowBlur = cp.activated ? 16 : 8;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(cp.x + 9, cp.y + 8, 6, cp.height - 8);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(cp.x + 12, cp.y + 8, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Holographic Tutorial Hints
+        for (const hint of this.hints) {
+            ctx.save();
+            ctx.font = '600 12px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+            ctx.fillText(hint.text, hint.x, hint.y);
             ctx.restore();
         }
 
