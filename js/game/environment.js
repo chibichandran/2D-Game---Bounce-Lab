@@ -8,6 +8,7 @@ export class LabEnvironment {
         this.width = width;
         this.height = height;
         this.time = 0;
+        this.theme = 'training';
 
         // Ambient floating particles
         this.particles = Array.from({ length: 42 }, () => this._createParticle());
@@ -73,11 +74,21 @@ export class LabEnvironment {
         this._renderVignette(ctx);
     }
 
+    setTheme(theme) {
+        this.theme = theme || 'training';
+    }
+
     _renderBackdrop(ctx) {
         const grad = ctx.createLinearGradient(0, 0, 0, this.height);
-        grad.addColorStop(0, '#050814');
-        grad.addColorStop(0.55, '#0b1224');
-        grad.addColorStop(1, '#111833');
+        if (this.theme === 'reactor') {
+            grad.addColorStop(0, '#03040b');
+            grad.addColorStop(0.55, '#090a1a');
+            grad.addColorStop(1, '#140c29');
+        } else {
+            grad.addColorStop(0, '#050814');
+            grad.addColorStop(0.55, '#0b1224');
+            grad.addColorStop(1, '#111833');
+        }
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, this.width, this.height);
 

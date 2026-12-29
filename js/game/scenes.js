@@ -41,6 +41,7 @@ export class GameplayScene {
         }
         if (!params.resume) {
             this.level = new Level(this.levelIndex);
+            sharedEnvironment.setTheme(this.level.id === 2 ? 'reactor' : 'training');
             this.activeSpawn = { ...this.level.spawn };
             if (this.player) this.player.destroy();
             this.player = new Player(this.activeSpawn.x, this.activeSpawn.y, this.game.audio);
