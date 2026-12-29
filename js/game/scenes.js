@@ -1,4 +1,4 @@
-import { aabbIntersects } from '../engine/physics.js';
+import { aabbIntersects, circleIntersectsAABB, checkHazards } from '../engine/physics.js';
 import { LabEnvironment } from './environment.js';
 import { Level } from './level.js';
 import { Player } from './player.js';
@@ -53,28 +53,20 @@ export class GameplayScene {
         this.level.update(dt);
         this.player.update(dt, this.level);
 
-        // Orb collection
+        // Orb collection (accurate circle-vs-AABB)
         for (const orb of this.level.orbs) {
             if (orb.collected) continue;
-            const orbBox = {
-                x: orb.x - orb.radius,
-                y: orb.y - orb.radius,
-                width: orb.radius * 2,
-                height: orb.radius * 2,
-            };
-            if (aabbIntersects(this.player, orbBox)) {
+            if (circleIntersectsAABB(orb, this.player)) {
                 orb.collected = true;
                 this.game.audio.playOrb();
             }
         }
 
-        // Hazard collision
-        for (const h of this.level.hazards) {
-            if (aabbIntersects(this.player, h)) {
-                this.game.audio.playHazard();
-                this.game.scenes.switchTo('gameover', { levelIndex: this.levelIndex });
-                return;
-            }
+        // Hazard collision (forgiving inner hitbox)
+        if (checkHazards(this.player, this.level.hazards)) {
+            this.game.audio.playHazard();
+            this.game.scenes.switchTo('gameover', { levelIndex: this.levelIndex });
+            return;
         }
 
         // Goal collision

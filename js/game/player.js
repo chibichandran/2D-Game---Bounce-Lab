@@ -1,4 +1,4 @@
-import { PHYSICS, resolveHorizontal, resolveVertical } from '../engine/physics.js';
+import { PHYSICS, moveAndCollide } from '../engine/physics.js';
 
 /**
  * Player entity: "B-01" Kinetic Lab Bot
@@ -26,6 +26,7 @@ export class Player {
         this.animTime = 0;
         this.landTimer = 0;
         this.bounceTimer = 0;
+        this.bounceCooldown = 0;
         this.scaleX = 1;
         this.scaleY = 1;
         this.particles = [];
@@ -87,6 +88,7 @@ export class Player {
         this.animTime += dt;
         if (this.landTimer > 0) this.landTimer = Math.max(0, this.landTimer - dt);
         if (this.bounceTimer > 0) this.bounceTimer = Math.max(0, this.bounceTimer - dt);
+        if (this.bounceCooldown > 0) this.bounceCooldown = Math.max(0, this.bounceCooldown - dt);
 
         // Horizontal movement with smooth acceleration & deceleration
         let moveDir = 0;
@@ -130,30 +132,10 @@ export class Player {
         // Gravity
         this.vy = Math.min(PHYSICS.MAX_FALL_SPEED, this.vy + PHYSICS.GRAVITY * dt);
 
-        // Move & resolve X
-        this.x += this.vx * dt;
-        resolveHorizontal(this, level.platforms);
-        if (this.x < 0) {
-            this.x = 0;
-            this.vx = 0;
-        } else if (this.x + this.width > PHYSICS.WORLD_WIDTH) {
-            this.x = PHYSICS.WORLD_WIDTH - this.width;
-            this.vx = 0;
-        }
-
-        // Move & resolve Y
-        this.y += this.vy * dt;
+        // Sub-stepped movement & collision resolution
         const wasGrounded = this.grounded;
-        const result = resolveVertical(this, level.platforms);
+        const result = moveAndCollide(this, level.platforms, dt);
         this.grounded = result.grounded;
-        if (this.y < 0) {
-            this.y = 0;
-            this.vy = 0;
-        } else if (this.y + this.height > PHYSICS.WORLD_HEIGHT) {
-            this.y = PHYSICS.WORLD_HEIGHT - this.height;
-            this.vy = 0;
-            this.grounded = true;
-        }
 
         if (result.bounced) {
             this.scaleX = 0.7;
