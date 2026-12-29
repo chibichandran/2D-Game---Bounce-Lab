@@ -88,14 +88,18 @@ export class Player {
         if (this.landTimer > 0) this.landTimer = Math.max(0, this.landTimer - dt);
         if (this.bounceTimer > 0) this.bounceTimer = Math.max(0, this.bounceTimer - dt);
 
-        // Horizontal movement & facing
+        // Horizontal movement with smooth acceleration & deceleration
         let moveDir = 0;
         if (this.keys.left) moveDir -= 1;
         if (this.keys.right) moveDir += 1;
 
+        const accel = this.grounded ? PHYSICS.GROUND_ACCEL : PHYSICS.AIR_ACCEL;
         if (moveDir !== 0) {
             this.facing = moveDir;
-            this.vx = moveDir * this.speed;
+            this.vx += moveDir * accel * dt;
+            if (Math.abs(this.vx) > PHYSICS.MAX_RUN_SPEED) {
+                this.vx = moveDir * PHYSICS.MAX_RUN_SPEED;
+            }
         } else {
             this.vx *= this.grounded ? PHYSICS.GROUND_FRICTION : PHYSICS.AIR_FRICTION;
             if (Math.abs(this.vx) < 5) this.vx = 0;
@@ -129,12 +133,27 @@ export class Player {
         // Move & resolve X
         this.x += this.vx * dt;
         resolveHorizontal(this, level.platforms);
+        if (this.x < 0) {
+            this.x = 0;
+            this.vx = 0;
+        } else if (this.x + this.width > PHYSICS.WORLD_WIDTH) {
+            this.x = PHYSICS.WORLD_WIDTH - this.width;
+            this.vx = 0;
+        }
 
         // Move & resolve Y
         this.y += this.vy * dt;
         const wasGrounded = this.grounded;
         const result = resolveVertical(this, level.platforms);
         this.grounded = result.grounded;
+        if (this.y < 0) {
+            this.y = 0;
+            this.vy = 0;
+        } else if (this.y + this.height > PHYSICS.WORLD_HEIGHT) {
+            this.y = PHYSICS.WORLD_HEIGHT - this.height;
+            this.vy = 0;
+            this.grounded = true;
+        }
 
         if (result.bounced) {
             this.scaleX = 0.7;
