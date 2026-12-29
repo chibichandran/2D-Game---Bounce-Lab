@@ -160,6 +160,7 @@ export class Player {
             this.scaleY = 0.78;
             this.landTimer = 0.14;
             this._spawnParticles(6, '#94a3b8', -30);
+            this.audio.playLand();
         }
 
         // Determine animation state

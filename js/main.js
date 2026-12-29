@@ -78,6 +78,12 @@ class BounceLabGame {
                 const muted = this.audio.toggleMute();
                 this.ui.setMuted(muted);
             },
+            onMusicVolume: (val) => {
+                this.audio.setMusicVolume(val);
+            },
+            onSfxVolume: (val) => {
+                this.audio.setSfxVolume(val);
+            },
         });
     }
 

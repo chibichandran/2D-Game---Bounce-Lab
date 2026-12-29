@@ -93,6 +93,8 @@ export class UIManager {
         });
 
         this.btnSettingAudio.addEventListener('click', handlers.onToggleMute);
+        document.getElementById('slider-music').addEventListener('input', (e) => handlers.onMusicVolume(e.target.value));
+        document.getElementById('slider-sfx').addEventListener('input', (e) => handlers.onSfxVolume(e.target.value));
         document.getElementById('btn-pause').addEventListener('click', handlers.onPause);
         document.getElementById('btn-resume').addEventListener('click', handlers.onResume);
         document.getElementById('btn-restart-pause').addEventListener('click', handlers.onRestart);
