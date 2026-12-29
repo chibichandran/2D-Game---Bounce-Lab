@@ -4,28 +4,30 @@
 export const LEVELS = [
     {
         id: 1,
-        name: 'Chamber 01 — Kinetic Intro',
-        spawn: { x: 64, y: 400 },
-        goal: { x: 860, y: 120, width: 44, height: 60 },
+        name: 'Chamber 01 — Laboratory Training',
+        spawn: { x: 56, y: 440 },
+        goal: { x: 875, y: 90, width: 44, height: 60 },
         platforms: [
             // Floor & boundaries
             { x: 0, y: 500, width: 960, height: 40, type: 'solid' },
             { x: 0, y: 0, width: 20, height: 540, type: 'solid' },
             { x: 940, y: 0, width: 20, height: 540, type: 'solid' },
-            // Stepping platforms, interactive platforms & bounce surfaces
-            { x: 140, y: 420, width: 120, height: 22, type: 'floating' },
-            { x: 310, y: 360, width: 110, height: 22, type: 'spring', bounceForce: 740 },
-            { x: 470, y: 240, width: 70, height: 14, type: 'narrow' },
-            { x: 580, y: 260, width: 120, height: 22, type: 'launcher', dir: 1, bounceForce: 660, launchVx: 520 },
-            { x: 760, y: 180, width: 180, height: 22, type: 'solid' },
+            // Zone 1: Basic jump
+            { x: 150, y: 430, width: 130, height: 22, type: 'solid' },
+            // Zone 2: Standard spring pad -> floating platform
+            { x: 330, y: 370, width: 110, height: 22, type: 'spring', bounceForce: 740 },
+            { x: 470, y: 240, width: 120, height: 22, type: 'floating' },
+            // Zone 3: Stronger trampoline -> elevated goal platform
+            { x: 630, y: 350, width: 110, height: 22, type: 'trampoline', bounceForce: 940 },
+            { x: 770, y: 150, width: 170, height: 22, type: 'solid' },
         ],
         hazards: [
-            { x: 390, y: 486, width: 140, height: 14 },
+            { x: 380, y: 486, width: 120, height: 14 },
         ],
         orbs: [
-            { x: 255, y: 370, radius: 10, collected: false },
-            { x: 450, y: 220, radius: 10, collected: false },
-            { x: 660, y: 180, radius: 10, collected: false },
+            { x: 215, y: 390, radius: 10, collected: false },
+            { x: 530, y: 200, radius: 10, collected: false },
+            { x: 805, y: 110, radius: 10, collected: false },
         ],
     },
     {
