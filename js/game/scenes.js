@@ -1,18 +1,9 @@
 import { aabbIntersects } from '../engine/physics.js';
+import { LabEnvironment } from './environment.js';
 import { Level } from './level.js';
 import { Player } from './player.js';
 
-function drawLabBackground(ctx, assets, width, height) {
-    const grid = assets.get('lab-grid');
-    if (grid) {
-        const pattern = ctx.createPattern(grid, 'repeat');
-        ctx.fillStyle = pattern;
-        ctx.fillRect(0, 0, width, height);
-    } else {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, width, height);
-    }
-}
+const sharedEnvironment = new LabEnvironment(960, 540);
 
 export class MenuScene {
     constructor(game) {
@@ -24,10 +15,12 @@ export class MenuScene {
         this.game.ui.showScreen('menu');
     }
 
-    update() {}
+    update(dt) {
+        sharedEnvironment.update(dt);
+    }
 
     render(ctx) {
-        drawLabBackground(ctx, this.game.assets, 960, 540);
+        sharedEnvironment.render(ctx, 0);
     }
 }
 
@@ -56,6 +49,7 @@ export class GameplayScene {
 
     update(dt) {
         this.elapsed += dt;
+        sharedEnvironment.update(dt);
         this.level.update(dt);
         this.player.update(dt, this.level);
 
@@ -104,7 +98,8 @@ export class GameplayScene {
     }
 
     render(ctx) {
-        drawLabBackground(ctx, this.game.assets, 960, 540);
+        const cameraX = this.player ? this.player.x * 0.15 : 0;
+        sharedEnvironment.render(ctx, cameraX);
         this.level.render(ctx);
         this.player.render(ctx);
     }
