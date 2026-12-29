@@ -95,6 +95,22 @@ html, body {
     font-variant-numeric: tabular-nums;
 }
 
+.hud-progress-track {
+    width: 64px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.hud-progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #a855f7);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+
 .icon-btn {
     width: 36px;
     height: 36px;

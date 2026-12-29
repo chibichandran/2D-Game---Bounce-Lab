@@ -8,6 +8,7 @@ export class UIManager {
         this.hudLevel = document.getElementById('hud-level');
         this.hudPoints = document.getElementById('hud-points');
         this.hudScore = document.getElementById('hud-score');
+        this.hudProgressFill = document.getElementById('hud-progress-fill');
         this.hudTime = document.getElementById('hud-time');
 
         this.screens = {
@@ -46,6 +47,8 @@ export class UIManager {
         this.hudLevel.textContent = String(level);
         this.hudPoints.textContent = String(score);
         this.hudScore.textContent = `${collected} / ${total}`;
+        const pct = total > 0 ? Math.round((collected / total) * 100) : 0;
+        this.hudProgressFill.style.width = `${pct}%`;
         this.hudTime.textContent = this.formatTime(elapsed);
     }
 
