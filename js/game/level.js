@@ -60,6 +60,12 @@ export const LEVELS = [
         hazards: [
             { x: 240, y: 486, width: 200, height: 14 },
             { x: 610, y: 486, width: 220, height: 14 },
+            // Moving laser barrier
+            { x: 350, y: 150, width: 14, height: 68, type: 'moving_laser', axis: 'y', range: 45, speed: 2.2 },
+            // Pulsing electrical energy field
+            { x: 545, y: 310, width: 46, height: 70, type: 'electric_field', cycle: 3.2, offset: 0 },
+            // Rotating plasma obstacle
+            { cx: 775, cy: 130, radius: 34, speed: 2.4, type: 'spinner' },
         ],
         orbs: [
             { x: 180, y: 300, radius: 10, collected: false },
@@ -92,7 +98,14 @@ export class Level {
             opacity: 1,
             compress: 0,
         }));
-        this.hazards = template.hazards.map((h) => ({ ...h }));
+        this.hazards = template.hazards.map((h) => ({
+            ...h,
+            baseX: h.x,
+            baseY: h.y,
+            active: true,
+            warning: false,
+            angle: 0,
+        }));
         this.orbs = template.orbs.map((o) => ({ ...o, collected: false }));
         this.checkpoints = (template.checkpoints || []).map((c) => ({ ...c, activated: false }));
         this.hints = template.hints || [];
@@ -161,7 +174,28 @@ export class Level {
 
     update(dt) {
         this.pulseTime += dt;
-        for (const p of this.platforms) {
+        for (const h of this.hazards) {
+            if (h.type === 'moving_laser') {
+                const offset = Math.sin(this.pulseTime * (h.speed || 2)) * (h.range || 40);
+                if (h.axis === 'x') h.x = h.baseX + offset;
+                else h.y = h.baseY + offset;
+            } else if (h.type === 'electric_field') {
+                const cycle = h.cycle || 3.2;
+                const t = (this.pulseTime + (h.offset || 0)) % cycle;
+                if (t < cycle * 0.45) {
+                    h.active = true;
+                    h.warning = false;
+                } else if (t < cycle * 0.7) {
+                    h.active = false;
+                    h.warning = true; // Charging warning
+                } else {
+                    h.active = false;
+                    h.warning = false;
+                }
+            } else if (h.type === 'spinner') {
+                h.angle = this.pulseTime * (h.speed || 2.2);
+            }
+        }
             const prevX = p.x;
             const prevY = p.y;
 
@@ -343,7 +377,28 @@ export class Level {
 
     render(ctx) {
         // Platforms & Bounce Surfaces
-        for (const p of this.platforms) {
+        for (const h of this.hazards) {
+            if (h.type === 'moving_laser') {
+                const offset = Math.sin(this.pulseTime * (h.speed || 2)) * (h.range || 40);
+                if (h.axis === 'x') h.x = h.baseX + offset;
+                else h.y = h.baseY + offset;
+            } else if (h.type === 'electric_field') {
+                const cycle = h.cycle || 3.2;
+                const t = (this.pulseTime + (h.offset || 0)) % cycle;
+                if (t < cycle * 0.45) {
+                    h.active = true;
+                    h.warning = false;
+                } else if (t < cycle * 0.7) {
+                    h.active = false;
+                    h.warning = true; // Charging warning
+                } else {
+                    h.active = false;
+                    h.warning = false;
+                }
+            } else if (h.type === 'spinner') {
+                h.angle = this.pulseTime * (h.speed || 2.2);
+            }
+        }
             const compOffset = (p.compress || 0) * 6;
             const py = p.y + compOffset;
             const ph = Math.max(8, p.height - compOffset);
@@ -526,18 +581,68 @@ export class Level {
             ctx.restore();
         }
 
-        // Hazards (Plasma Laser Barriers)
+        // Hazards (Plasma Lasers, Electric Fields & Spinners)
         for (const h of this.hazards) {
             ctx.save();
-            const flicker = 0.75 + 0.25 * Math.sin(this.pulseTime * 18);
-            ctx.shadowColor = '#f43f5e';
-            ctx.shadowBlur = 14 * flicker;
-            ctx.fillStyle = 'rgba(244, 63, 94, 0.85)';
-            ctx.fillRect(h.x, h.y, h.width, h.height);
+            if (h.type === 'spinner') {
+                const cos = Math.cos(h.angle);
+                const sin = Math.sin(h.angle);
+                const r = h.radius || 34;
+                ctx.shadowColor = '#f43f5e';
+                ctx.shadowBlur = 14;
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(h.cx - cos * r, h.cy - sin * r);
+                ctx.lineTo(h.cx + cos * r, h.cy + sin * r);
+                ctx.stroke();
 
-            // White-hot plasma core line
-            ctx.fillStyle = '#ffe4e6';
-            ctx.fillRect(h.x, h.y + 3, h.width, 2);
+                ctx.strokeStyle = '#ffe4e6';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Central hub
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.arc(h.cx, h.cy, 7, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (h.type === 'electric_field') {
+                if (h.active) {
+                    ctx.shadowColor = '#38bdf8';
+                    ctx.shadowBlur = 18;
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+                    ctx.fillRect(h.x, h.y, h.width, h.height);
+                    ctx.strokeStyle = '#e0f2fe';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    const midX = h.x + h.width / 2;
+                    ctx.moveTo(midX, h.y);
+                    ctx.lineTo(midX + (Math.random() - 0.5) * 16, h.y + h.height * 0.35);
+                    ctx.lineTo(midX + (Math.random() - 0.5) * 16, h.y + h.height * 0.7);
+                    ctx.lineTo(midX, h.y + h.height);
+                    ctx.stroke();
+                } else if (h.warning) {
+                    const blink = Math.sin(this.pulseTime * 26) > 0 ? 0.5 : 0.15;
+                    ctx.strokeStyle = `rgba(251, 191, 36, ${blink})`;
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeRect(h.x, h.y, h.width, h.height);
+                }
+            } else {
+                const flicker = 0.75 + 0.25 * Math.sin(this.pulseTime * 18);
+                ctx.shadowColor = '#f43f5e';
+                ctx.shadowBlur = 14 * flicker;
+                ctx.fillStyle = 'rgba(244, 63, 94, 0.85)';
+                ctx.fillRect(h.x, h.y, h.width, h.height);
+
+                ctx.fillStyle = '#ffe4e6';
+                if (h.width > h.height) {
+                    ctx.fillRect(h.x, h.y + 3, h.width, 2);
+                } else {
+                    ctx.fillRect(h.x + h.width / 2 - 1, h.y, 2, h.height);
+                }
+            }
             ctx.restore();
         }
 

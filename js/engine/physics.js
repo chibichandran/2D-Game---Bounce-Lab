@@ -158,6 +158,7 @@ export function moveAndCollide(entity, platforms, dt) {
 
 /**
  * Check hazard collisions with a slightly forgiving inner hitbox.
+ * Supports static/moving lasers, active electric fields, and rotating spinners.
  */
 export function checkHazards(entity, hazards, inset = 4) {
     const hurtBox = {
@@ -166,8 +167,31 @@ export function checkHazards(entity, hazards, inset = 4) {
         width: Math.max(4, entity.width - inset * 2),
         height: Math.max(4, entity.height - inset * 2),
     };
+    const eCx = hurtBox.x + hurtBox.width / 2;
+    const eCy = hurtBox.y + hurtBox.height / 2;
+
     for (const h of hazards) {
-        if (aabbIntersects(hurtBox, h)) {
+        if (h.active === false) continue;
+
+        if (h.type === 'spinner') {
+            // Check 5 sample points along each arm of the rotating bar
+            const angle = h.angle || 0;
+            const r = h.radius || 36;
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+            for (let t = -1; t <= 1; t += 0.25) {
+                const px = h.cx + cos * r * t;
+                const py = h.cy + sin * r * t;
+                if (
+                    px >= hurtBox.x &&
+                    px <= hurtBox.x + hurtBox.width &&
+                    py >= hurtBox.y &&
+                    py <= hurtBox.y + hurtBox.height
+                ) {
+                    return true;
+                }
+            }
+        } else if (aabbIntersects(hurtBox, h)) {
             return true;
         }
     }
