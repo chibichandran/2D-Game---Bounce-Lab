@@ -30,6 +30,7 @@ export class GameplayScene {
         this.level = null;
         this.player = null;
         this.elapsed = 0;
+        this.score = 0;
         this.levelIndex = 0;
     }
 
@@ -42,6 +43,7 @@ export class GameplayScene {
             if (this.player) this.player.destroy();
             this.player = new Player(this.level.spawn.x, this.level.spawn.y, this.game.audio);
             this.elapsed = 0;
+            this.score = 0;
         }
         this.game.ui.hideAllScreens();
         this.game.ui.setHudVisible(true);
@@ -53,12 +55,14 @@ export class GameplayScene {
         this.level.update(dt);
         this.player.update(dt, this.level);
 
-        // Orb collection (accurate circle-vs-AABB)
+        // Crystal collection (duplicate-safe)
         for (const orb of this.level.orbs) {
             if (orb.collected) continue;
             if (circleIntersectsAABB(orb, this.player)) {
-                orb.collected = true;
-                this.game.audio.playOrb();
+                if (this.level.collectCrystal(orb)) {
+                    this.score += 100;
+                    this.game.audio.playOrb();
+                }
             }
         }
 
@@ -71,9 +75,11 @@ export class GameplayScene {
 
         // Goal collision
         if (aabbIntersects(this.player, this.level.goal)) {
+            this.score += 500; // Chamber completion bonus
             this.game.audio.playVictory();
             this.game.scenes.switchTo('victory', {
                 levelIndex: this.levelIndex,
+                score: this.score,
                 collected: this.level.collectedOrbs,
                 total: this.level.totalOrbs,
                 elapsed: this.elapsed,
@@ -83,6 +89,7 @@ export class GameplayScene {
 
         this.game.ui.updateHud({
             level: this.level.id,
+            score: this.score,
             collected: this.level.collectedOrbs,
             total: this.level.totalOrbs,
             elapsed: this.elapsed,

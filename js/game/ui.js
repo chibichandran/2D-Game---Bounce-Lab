@@ -6,6 +6,7 @@ export class UIManager {
     constructor() {
         this.hud = document.getElementById('hud');
         this.hudLevel = document.getElementById('hud-level');
+        this.hudPoints = document.getElementById('hud-points');
         this.hudScore = document.getElementById('hud-score');
         this.hudTime = document.getElementById('hud-time');
 
@@ -17,6 +18,7 @@ export class UIManager {
         };
 
         this.victoryOrbs = document.getElementById('victory-orbs');
+        this.victoryPoints = document.getElementById('victory-points');
         this.victoryTime = document.getElementById('victory-time');
         this.btnMute = document.getElementById('btn-mute');
     }
@@ -35,14 +37,16 @@ export class UIManager {
         this.hud.classList.toggle('hidden', !visible);
     }
 
-    updateHud({ level, collected, total, elapsed }) {
+    updateHud({ level, score, collected, total, elapsed }) {
         this.hudLevel.textContent = String(level);
+        this.hudPoints.textContent = String(score);
         this.hudScore.textContent = `${collected} / ${total}`;
         this.hudTime.textContent = this.formatTime(elapsed);
     }
 
-    setVictoryStats({ collected, total, elapsed }) {
+    setVictoryStats({ score, collected, total, elapsed }) {
         this.victoryOrbs.textContent = `${collected} / ${total}`;
+        this.victoryPoints.textContent = String(score);
         this.victoryTime.textContent = this.formatTime(elapsed);
     }
 

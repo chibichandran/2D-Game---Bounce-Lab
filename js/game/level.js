@@ -77,6 +77,7 @@ export class Level {
         this.hazards = template.hazards.map((h) => ({ ...h }));
         this.orbs = template.orbs.map((o) => ({ ...o, collected: false }));
         this.bounceParticles = [];
+        this.floatingTexts = [];
         this.pulseTime = 0;
     }
 
@@ -108,6 +109,34 @@ export class Level {
                 color,
             });
         }
+    }
+
+    collectCrystal(orb) {
+        if (orb.collected) return false;
+        orb.collected = true;
+
+        for (let i = 0; i < 14; i++) {
+            this.bounceParticles.push({
+                x: orb.x,
+                y: orb.y,
+                vx: (Math.random() - 0.5) * 220,
+                vy: (Math.random() - 0.5) * 220,
+                life: 0.35 + Math.random() * 0.2,
+                maxLife: 0.55,
+                radius: 2 + Math.random() * 2.5,
+                color: i % 2 === 0 ? '#38bdf8' : '#c084fc',
+            });
+        }
+
+        this.floatingTexts.push({
+            x: orb.x,
+            y: orb.y - 10,
+            text: '+100',
+            life: 0.75,
+            maxLife: 0.75,
+        });
+
+        return true;
     }
 
     update(dt) {
@@ -283,6 +312,12 @@ export class Level {
             bp.vy += 420 * dt;
             bp.life -= dt;
             if (bp.life <= 0) this.bounceParticles.splice(i, 1);
+        }
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = this.floatingTexts[i];
+            ft.y -= 38 * dt;
+            ft.life -= dt;
+            if (ft.life <= 0) this.floatingTexts.splice(i, 1);
         }
     }
 
@@ -486,26 +521,50 @@ export class Level {
             ctx.restore();
         }
 
-        // Collectible Orbs (Quantum Cores)
-        const bob = Math.sin(this.pulseTime * 4) * 3;
+        // Collectible Energy Crystals
+        const bob = Math.sin(this.pulseTime * 4) * 3.5;
         for (const orb of this.orbs) {
             if (orb.collected) continue;
             ctx.save();
             const y = orb.y + bob;
-            ctx.shadowColor = '#a855f7';
+            const spinWidth = Math.max(0.35, Math.abs(Math.cos(this.pulseTime * 3 + orb.x * 0.05)));
+            const r = orb.radius + 2;
+
+            ctx.translate(orb.x, y);
+            ctx.scale(spinWidth, 1);
+            ctx.shadowColor = '#38bdf8';
             ctx.shadowBlur = 16;
 
-            // Outer purple/cyan halo
+            // Outer faceted diamond
             ctx.beginPath();
-            ctx.arc(orb.x, y, orb.radius, 0, Math.PI * 2);
-            ctx.fillStyle = '#a855f7';
+            ctx.moveTo(0, -r);
+            ctx.lineTo(r * 0.75, 0);
+            ctx.lineTo(0, r);
+            ctx.lineTo(-r * 0.75, 0);
+            ctx.closePath();
+            ctx.fillStyle = '#38bdf8';
             ctx.fill();
 
             // Inner bright core
             ctx.beginPath();
-            ctx.arc(orb.x, y, orb.radius * 0.5, 0, Math.PI * 2);
+            ctx.moveTo(0, -r * 0.55);
+            ctx.lineTo(r * 0.4, 0);
+            ctx.lineTo(0, r * 0.55);
+            ctx.lineTo(-r * 0.4, 0);
+            ctx.closePath();
             ctx.fillStyle = '#e0f2fe';
             ctx.fill();
+            ctx.restore();
+        }
+
+        // Floating Score Popups
+        for (const ft of this.floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+            ctx.font = 'bold 14px Segoe UI, sans-serif';
+            ctx.fillStyle = '#38bdf8';
+            ctx.textAlign = 'center';
+            ctx.fillText(ft.text, ft.x, ft.y);
             ctx.restore();
         }
 
